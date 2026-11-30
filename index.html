@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Duathlon">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Duathlon Tartanbahn</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--panel2:#293548;--border:#334155;--text:#f1f5f9;--muted:#94a3b8;--accent:#22c55e;--blue:#3b82f6;--warn:#facc15;--danger:#ef4444;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+body{padding:12px 12px calc(84px + env(safe-area-inset-bottom));}
+h1{font-size:1.1rem;margin:0 0 10px;}
+h2{font-size:.95rem;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
+.screen{display:none}.screen.active{display:block}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;}
+label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:3px;}
+input[type=text],input[type=number],select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:16px;}
+textarea{min-height:110px;font-family:monospace;font-size:12px;}
+button{font-size:1rem;padding:12px 14px;border-radius:10px;border:none;background:var(--blue);color:#fff;font-weight:600;touch-action:manipulation;}
+button.sec{background:var(--panel2);border:1px solid var(--border);color:var(--text);}
+button.danger{background:var(--danger);}
+button:disabled{opacity:.35}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+.row>*{min-width:0}
+.grow{flex:1}
+.secrow{display:grid;grid-template-columns:1fr 90px 80px;gap:8px;margin-bottom:8px;}
+.strow{display:grid;grid-template-columns:40px 1fr 44px 52px 36px;gap:6px;align-items:center;margin-bottom:8px;}
+.dot{width:40px;height:40px;border-radius:50%;border:3px solid var(--border);padding:0;}
+.sm{padding:8px 0;font-size:.85rem;}
+.hier{display:flex;flex-direction:column;align-items:center;font-size:.65rem;color:var(--muted);gap:2px;}
+.hier input{width:26px;height:26px;}
+.x{background:transparent;color:var(--muted);font-size:1.3rem;padding:4px;}
+/* Race */
+#clock{font-size:3.2rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;padding:4px 0 8px;}
+#clock.run{color:var(--accent)}
+#startBtn{width:100%;font-size:2rem;padding:34px 10px;background:var(--accent);color:#052e16;}
+#grid{display:grid;gap:10px;grid-template-columns:1fr;}
+#grid.two{grid-template-columns:1fr 1fr;}
+.tile{position:relative;border-radius:16px;min-height:21vh;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:4px solid rgba(0,0,0,.25);overflow:hidden;touch-action:manipulation;}
+.tile .nm{font-size:1.15rem;font-weight:800;display:flex;justify-content:space-between;gap:6px;}
+.tile .lab{font-size:1rem;font-weight:700;opacity:.85;}
+.tile .main{font-size:3.4rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;}
+.tile .main.small{font-size:2.4rem}
+.tile .sub{font-size:.95rem;font-weight:600;opacity:.85;font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;}
+/* Vergleichsbalken oben (#cmp) + Rundenzeiten-Felder in den Kacheln (.dash) */
+#cmp{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px 10px;margin-bottom:10px;}
+.cr{display:flex;align-items:center;gap:6px;margin:5px 0;}
+.cn{width:64px;flex:none;font-size:.75rem;font-weight:800;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;}
+.cn i{width:10px;height:10px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.4);}
+.cb{display:flex;flex:1;gap:5px;min-width:0;}
+.cs{display:flex;gap:1px;min-width:0;}
+.cc{flex:1;min-width:0;height:18px;background:var(--panel2);border-radius:2px;}
+.cc.on{border:1px solid rgba(255,255,255,.35);}
+.cp{width:32px;flex:none;text-align:right;font-size:.7rem;font-weight:800;color:var(--muted);}
+.ch .cb{margin:0}.ch .cs{font-size:.6rem;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;}
+.cr.st{margin-bottom:0}.cr.cl{margin-top:2px;margin-bottom:9px}
+.strip{display:flex;align-items:center;gap:3px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;}
+.strip::-webkit-scrollbar{display:none}
+.lc{flex:none;font-size:.78rem;font-weight:700;background:var(--panel2);border-radius:4px;padding:3px 5px;font-variant-numeric:tabular-nums;}
+.lc.f{background:var(--warn);color:#111;}
+.lc.e{font-style:italic;opacity:.8}
+.sl{flex:none;font-size:.65rem;font-weight:800;color:var(--muted);padding-right:2px;}
+.dash{margin:4px 0 6px;}
+.lh{display:flex;justify-content:space-between;font-size:.8rem;font-weight:800;margin:6px 0 3px;}
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:3px;}
+.lq{font-size:.72rem;font-weight:700;text-align:center;padding:3px 0;border-radius:4px;border:1px dashed currentColor;opacity:.45;font-variant-numeric:tabular-nums;}
+.lq.on{background:rgba(0,0,0,.3);border:1px solid transparent;opacity:1;}
+.lq.f{background:#facc15;color:#111;border:1px solid #111;opacity:1;}
+.lq.e{font-style:italic}
+.lq.f.g,.lap.flag.fast{background:#fb923c;color:#111;}
+.lq.cur{opacity:1;border:2px solid currentColor;}
+/* Kompaktes Layout: 3–5 Läufer gleichzeitig sichtbar */
+#clock{font-size:2.2rem;padding:0 0 4px;}
+#grid,#grid.two{grid-template-columns:1fr;gap:6px;}
+.tile{min-height:0;padding:7px 10px 8px;border-width:3px;border-radius:12px;}
+.tile .nm{font-size:1.05rem;justify-content:flex-start;gap:8px;}
+.tile .lab{font-size:.8rem;}
+.tile .main{position:absolute;right:10px;top:4px;font-size:2.1rem;}
+.tile .main.small{font-size:1.4rem;top:8px;}
+.tile .sub{display:none;}
+.tile .lock{right:12px;top:42px;font-size:1.2rem;}
+.dash{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:5px 0 0;}
+.lq{font-size:.85rem;padding:2px 0 3px;line-height:1.15;}
+.lq i{display:block;font-size:.55rem;font-style:normal;opacity:.75;font-weight:600;}
+.badge{font-size:.7rem;}
+#cmp{padding:6px 8px;margin-bottom:6px;}
+.cr{margin:3px 0;}
+.dr{display:flex;align-items:center;gap:6px;}
+.dl{width:62px;flex:none;font-size:.68rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dc{display:flex;gap:2px;flex:1;min-width:0;}
+.cell{flex:1;min-width:0;height:14px;border-radius:3px;background:currentColor;opacity:.2;}
+.cell.on{opacity:1}
+.cell.cur{opacity:.55;outline:2px solid currentColor;outline-offset:-2px;background:transparent;}
+.dp{flex:none;width:34px;text-align:right;font-size:.7rem;font-weight:800;font-variant-numeric:tabular-nums;}
+.dr.tot .cell{height:20px}
+.tile.ziel{animation:pulse 1s infinite;}
+.tile.fertig{filter:saturate(.5);}
+.tile.locked{opacity:.4}
+.tile .lock{position:absolute;right:10px;top:34px;font-size:2rem;font-weight:900;}
+.tile.flash{outline:6px solid #fff}
+.badge{background:var(--warn);color:#111;border-radius:6px;padding:0 6px;font-size:.8rem;}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,255,255,.7)}}
+#undoBtn{width:100%;background:var(--warn);color:#1c1305;margin-top:12px;padding:16px;font-weight:800;}
+/* Results */
+.stu{border:1px solid var(--border);border-radius:12px;margin-bottom:10px;background:var(--panel);}
+.stu summary{list-style:none;padding:12px;display:flex;align-items:center;gap:10px;}
+.stu summary::-webkit-details-marker{display:none}
+.chip{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);flex:none}
+.stu .t{font-weight:800;font-size:1.1rem;font-variant-numeric:tabular-nums;}
+.stu .pn{margin-left:auto;text-align:right;font-size:.85rem;color:var(--muted)}
+.laps{padding:0 12px 12px;}
+.laps h3{font-size:.8rem;margin:10px 0 4px;color:var(--muted)}
+.lap{display:flex;justify-content:space-between;width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:4px;font-size:.95rem;font-variant-numeric:tabular-nums;color:var(--text);font-weight:500;}
+.lap.flag{background:var(--warn);color:#111;font-weight:700;}
+.lap.est{font-style:italic}
+.note{color:var(--muted);font-size:.8rem}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--border);}
+nav button{flex:1;background:var(--panel2);color:var(--muted);border:1px solid var(--border);}
+nav button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+#modal.show{display:flex}
+#modal .box{background:var(--panel);border-radius:14px;padding:18px;width:100%;max-width:380px;}
+#modal button{width:100%;margin-top:8px}
+</style>
+</head>
+<body>
+
+<section id="s-setup" class="screen">
+  <h1>Einstellungen</h1>
+  <div class="card">
+    <h2>Abschnitte</h2>
+    <div class="note" style="margin-bottom:8px">Runden dürfen Bruchteile sein (7,5 / 3,75). Getippt wird so oft, wie die Linie passiert wird (aufgerundet).</div>
+    <div id="secs"></div>
+    <div class="row">
+      <div class="grow"><label>Rundenlänge (m)</label><input type="number" id="lapM" inputmode="numeric"></div>
+      <div class="grow"><label>Tipp-Sperre (s)</label><input type="number" id="lockS" inputmode="numeric"></div>
+      <div class="grow"><label>Abweichung (s)</label><input type="number" id="devS" inputmode="numeric"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Schüler</h2>
+    <div class="note" style="margin-bottom:8px">Farbe = Leibchen (antippen zum Wechseln). m/w für den Bewertungsschlüssel. „Hier“ = wird auf diesem Handy gezählt.</div>
+    <div id="studs"></div>
+    <button class="sec" id="addStu" style="width:100%">+ Schüler</button>
+  </div>
+  <div class="card">
+    <h2>Setup auf anderes Handy übertragen</h2>
+    <div class="row"><button class="sec grow" id="expSetup">QR-Code anzeigen</button><button class="sec grow" id="impSetup">Link einfügen</button></div>
+    <div id="qrBox" style="display:none;background:#fff;padding:12px;border-radius:10px;margin:8px 0;text-align:center"></div>
+    <div class="note">Am zweiten Handy mit der Kamera-App scannen. Es öffnet sich die App und übernimmt das Setup.</div>
+  </div>
+  <div class="card">
+    <h2>Rennen</h2>
+    <button class="danger" id="resetBtn" style="width:100%">Rennen zurücksetzen (alle Zeiten löschen)</button>
+  </div>
+</section>
+
+<section id="s-race" class="screen">
+  <div id="clock">0:00</div>
+  <div id="clockNote" class="note" style="text-align:center;margin:-4px 0 6px;min-height:0"></div>
+  <button id="startBtn">START</button>
+  <div id="cmp"></div>
+  <div id="grid"></div>
+  <button id="undoBtn" disabled>Rückgängig</button>
+  <button id="stopBtn" class="sec" style="width:100%;margin-top:8px;display:none">Rennen stoppen</button>
+</section>
+
+<section id="s-res" class="screen">
+  <h1>Auswertung</h1>
+  <div id="resList"></div>
+  <button id="csvBtn" style="width:100%">Export als CSV (für Numbers)</button>
+  <p class="note">Bewertung: EPA-EB Sport 2019, S. 59 (Richtwerte Duathlon inkl. Wechselzeiten). Zwischen den 2-Minuten-Stufen wird linear gerechnet und abgerundet. Bei abweichenden Distanzen wird die Tabelle nach EPA-Schlüssel verschoben (Laufen 4:30/km, Rad 2:00/km).</p>
+</section>
+
+<div id="modal"><div class="box" id="modalBox"></div></div>
+
+<nav>
+  <button data-tab="setup">Setup</button>
+  <button data-tab="race">Zählen</button>
+  <button data-tab="res">Auswertung</button>
+</nav>
+
+<script src="qr.js"></script>
+<script>
+const KEY='duaTartan_v1';
+const COLORS=['#e11d48','#2563eb','#facc15','#16a34a','#f97316','#9333ea','#0891b2','#ec4899','#111827','#f8fafc'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+function defaults(){
+  return {cfg:{lapM:400,lock:10,sections:[{n:'Laufen 1',type:'run',laps:7.5},{n:'Rad',type:'bike',laps:50},{n:'Laufen 2',type:'run',laps:3.75}]},
+    students:[0,1,2].map(i=>({id:uid(),name:'Schüler '+(i+1),color:COLORS[i],sex:'m',mine:true})),
+    start:null,taps:{},undo:[]};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||defaults();}catch(e){S=defaults();}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+
+/* ---------- Helfer ---------- */
+const passes=sec=>Math.max(1,Math.ceil(sec.laps-1e-9));
+const total=()=>S.cfg.sections.reduce((a,s)=>a+passes(s),0);
+function fmt(ms,forceH){
+  ms=Math.max(0,Math.floor(ms/1000));
+  const h=Math.floor(ms/3600),m=Math.floor(ms%3600/60),s=ms%60;
+  const p=n=>String(n).padStart(2,'0');
+  return (h||forceH)?`${h}:${p(m)}:${p(s)}`:`${m}:${p(s)}`;
+}
+function pos(c){ // c = getippte Durchgänge -> {sec, done, n, idx}
+  let rest=c;
+  for(let i=0;i<S.cfg.sections.length;i++){
+    const sec=S.cfg.sections[i],n=passes(sec);
+    if(rest<n)return {sec,done:rest,n,idx:i};
+    rest-=n;
+  }
+  return null;
+}
+function lapsOf(id){
+  const tp=S.taps[id]||[],out=[];let prev=0;
+  tp.forEach((tap,k)=>{
+    const p=pos(k);if(!p)return;
+    out.push({k,idx:p.idx,sec:p.sec,no:p.done+1,dur:tap.t-prev,cum:tap.t,est:!!tap.est,flag:false});
+    prev=tap.t;
+  });
+  S.cfg.sections.forEach((sec,i)=>{
+    const L=out.filter(l=>l.idx===i&&l.no>1); // erste Runde je Abschnitt (Teilrunde/Wechsel) bleibt außen vor
+    L.forEach(l=>{
+      const others=L.filter(o=>o!==l).map(o=>o.dur).sort((a,b)=>a-b);
+      if(others.length<2||l.est)return;
+      const med=others[Math.floor(others.length/2)],dev=(S.cfg.dev||30)*1000;
+      if(l.dur-med>dev){l.flag=true;l.kind='slow';}
+      else if(med-l.dur>dev){l.flag=true;l.kind='fast';}
+    });
+  });
+  return out;
+}
+/* Bewertung EPA-EB 2019 S. 59 */
+function keyInfo(sex){
+  let min=0;
+  S.cfg.sections.forEach(s=>{const km=s.laps*S.cfg.lapM/1000;min+=km*(s.type==='bike'?2:4.5);});
+  const shift=min-60.25;           // Standard: 4,5 km Laufen + 20 km Rad
+  const t15=(sex==='w'?72:64)+shift; // Minuten für 15 Punkte
+  return {t15,shift};
+}
+function points(ms,sex){
+  const {t15}=keyInfo(sex);
+  const x=(ms/60000-t15)/2;
+  const p=Math.min(15,Math.max(0,15-Math.max(0,x)));
+  return {exact:p,pts:Math.floor(p+1e-9)};
+}
+function grade(p){return p>=13?'sehr gut':p>=10?'gut':p>=7?'befriedigend':p>=4?'ausreichend':p>=1?'mangelhaft':'ungenügend';}
+function finished(id){return (S.taps[id]||[]).length>=total();}
+function endTime(id){const tp=S.taps[id]||[];return tp.length>=total()?tp[total()-1].t:null;}
+
+/* ---------- Tabs ---------- */
+let tab='race';
+function show(t){
+  tab=t;
+  document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('active',e.id==='s-'+t));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  if(t==='setup')renderSetup();
+  if(t==='race')buildTiles();
+  if(t==='res')renderRes();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+
+/* ---------- Setup ---------- */
+function renderSetup(){
+  const locked=!!S.start;
+  $('#secs').innerHTML=S.cfg.sections.map((s,i)=>`<div class="secrow">
+    <input type="text" value="${esc(s.n)}" data-sn="${i}" ${locked?'disabled':''}>
+    <select data-st="${i}" ${locked?'disabled':''}><option value="run" ${s.type==='run'?'selected':''}>Laufen</option><option value="bike" ${s.type==='bike'?'selected':''}>Rad</option></select>
+    <input type="number" step="0.25" inputmode="decimal" value="${s.laps}" data-sl="${i}" ${locked?'disabled':''}></div>`).join('');
+  $('#lapM').value=S.cfg.lapM;$('#lockS').value=S.cfg.lock;$('#devS').value=S.cfg.dev||30;
+  $('#lapM').disabled=locked;
+  $('#studs').innerHTML=S.students.map((s,i)=>`<div class="strow">
+    <button class="dot" style="background:${s.color}" data-c="${i}"></button>
+    <input type="text" value="${esc(s.name)}" data-n="${i}" ${locked?'disabled':''}>
+    <button class="sec sm" data-x="${i}" ${locked?'disabled':''}>${s.sex==='w'?'w':'m'}</button>
+    <label class="hier"><input type="checkbox" data-m="${i}" ${s.mine?'checked':''}>Hier</label>
+    <button class="x" data-d="${i}" ${locked?'disabled':''}>×</button></div>`).join('');
+  $('#addStu').disabled=locked;
+  $('#resetBtn').disabled=!S.start&&!Object.keys(S.taps).length;
+}
+$('#s-setup').addEventListener('input',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.sn!==undefined)S.cfg.sections[d.sn].n=t.value;
+  if(d.sl!==undefined)S.cfg.sections[d.sl].laps=Math.max(.25,parseFloat(t.value)||1);
+  if(d.n!==undefined)S.students[d.n].name=t.value;
+  if(t.id==='lapM')S.cfg.lapM=Math.max(100,parseInt(t.value)||400);
+  if(t.id==='lockS')S.cfg.lock=Math.max(0,parseInt(t.value)||0);
+  if(t.id==='devS'){S.cfg.dev=Math.max(5,parseInt(t.value)||30);S.tilesDirty=1;}
+  save();
+});
+$('#s-setup').addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.st!==undefined)S.cfg.sections[d.st].type=t.value;
+  if(d.m!==undefined)S.students[d.m].mine=t.checked;
+  save();
+});
+$('#s-setup').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.c!==undefined){const s=S.students[d.c];s.color=COLORS[(COLORS.indexOf(s.color)+1)%COLORS.length];save();renderSetup();}
+  if(d.x!==undefined){const s=S.students[d.x];s.sex=s.sex==='w'?'m':'w';save();renderSetup();}
+  if(d.d!==undefined){const s=S.students[d.d];if(confirm(s.name+' entfernen?')){S.students.splice(d.d,1);delete S.taps[s.id];save();renderSetup();}}
+});
+$('#addStu').onclick=()=>{
+  const n=S.students.length;
+  S.students.push({id:uid(),name:'Schüler '+(n+1),color:COLORS[n%COLORS.length],sex:'m',mine:true});
+  save();renderSetup();
+};
+$('#resetBtn').onclick=()=>{
+  if(confirm('Wirklich alle Zeiten dieses Handys löschen und das Rennen zurücksetzen?')){S.start=null;S.stop=null;S.taps={};S.undo=[];save();renderSetup();}
+};
+function setupLink(base){
+  const o={c:[S.cfg.lapM,S.cfg.lock,S.cfg.dev||30],s:S.cfg.sections.map(x=>[x.n,x.type,x.laps]),p:S.students.map(x=>[x.name,COLORS.indexOf(x.color),x.sex])};
+  return base+'#setup='+encodeURIComponent(JSON.stringify(o));
+}
+function applySetup(json){
+  const o=JSON.parse(json);
+  S.cfg={lapM:o.c[0],lock:o.c[1],dev:o.c[2]||30,sections:o.s.map(x=>({n:x[0],type:x[1],laps:x[2]}))};
+  S.students=o.p.map(x=>({id:uid(),name:x[0],color:COLORS[x[1]]||COLORS[0],sex:x[2],mine:false}));
+  S.start=null;S.stop=null;S.taps={};S.undo=[];save();
+}
+$('#expSetup').onclick=()=>{
+  const b=$('#qrBox');b.style.display='block';
+  if(typeof qrcode==='undefined'){b.textContent='QR-Bibliothek (qr.js) nicht geladen.';return;}
+  let base=location.href.split('#')[0];
+  if(!/^https?:/.test(base)){ // der Link muss eine Web-Adresse sein, sonst kann das andere Handy ihn nicht öffnen
+    base=S.baseUrl||'';
+    if(!base||!confirm('Gespeicherte Web-Adresse verwenden?\n'+base)){
+      base=(prompt('Web-Adresse der App (https://…/index.html):',base)||'').trim();
+      if(!/^https?:/.test(base)){b.textContent='Ohne Web-Adresse kein QR-Code. Die App muss erst veröffentlicht sein.';return;}
+      S.baseUrl=base;save();
+    }
+  }
+  try{
+    const q=qrcode(0,'L');q.addData(setupLink(base));q.make();
+    b.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+    b.firstChild.style.width='100%';b.firstChild.style.maxWidth='300px';
+  }catch(e){b.textContent='QR-Code konnte nicht erzeugt werden: '+e.message;}
+};
+$('#impSetup').onclick=()=>{
+  const v=prompt('Link vom anderen Handy einfügen:');if(!v)return;
+  const i=v.indexOf('#setup=');
+  try{applySetup(decodeURIComponent(v.slice(i+7)));renderSetup();alert('Übernommen. Jetzt unter „Hier“ die Schüler dieses Handys ankreuzen.');}catch(e){alert('Link ungültig.');}
+};
+
+/* ---------- Zählen ---------- */
+const lum=c=>{const n=parseInt(c.slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255);};
+let tiles=[];
+function buildTiles(){
+  const mine=S.students.filter(s=>s.mine);
+  const g=$('#grid');
+  g.className=mine.length>3?'two':'';
+  g.innerHTML='';tiles=[];
+  mine.forEach(s=>{
+    const el=document.createElement('div');
+    el.className='tile';
+    el.style.background=s.color;el.style.color=lum(s.color)>150?'#111':'#fff';
+    el.innerHTML='<div class="nm"><span></span><span class="bd"></span></div><div class="lab"></div><div class="main"></div><div class="dash"></div><div class="sub"><span class="s1"></span><span class="s2"></span></div><div class="lock"></div>';
+    el.onclick=e=>{const ch=e.target.closest('.lq[data-k]');if(ch){openLap(s.id,+ch.dataset.k);return;}tap(s.id,el);};
+    const dash=el.querySelector('.dash');
+    g.appendChild(el);
+    tiles.push({s,el,key:null,cr:null,dash,q:{nm:el.querySelector('.nm span'),bd:el.querySelector('.bd'),lab:el.querySelector('.lab'),main:el.querySelector('.main'),s1:el.querySelector('.s1'),s2:el.querySelector('.s2'),lock:el.querySelector('.lock')}});
+  });
+  const cmp=$('#cmp');
+  cmp.style.display=mine.length?'block':'none';
+  const segs=S.cfg.sections.map(sec=>passes(sec));
+  cmp.innerHTML=`<div class="cr ch"><span class="cn"></span><div class="cb">${S.cfg.sections.map((sec,i)=>`<div class="cs" style="flex:${segs[i]}">${esc(sec.n)}</div>`).join('')}</div><span class="cp"></span></div>`+
+    tiles.map(tl=>`<div class="cr st"><span class="cn"><i style="background:${tl.s.color}"></i>${esc(tl.s.name)}</span><div class="cb">${segs.map(n=>`<div class="cs" style="flex:${n}">${'<i class="cc"></i>'.repeat(n)}</div>`).join('')}</div><span class="cp"></span></div>`).join('');
+  [...cmp.querySelectorAll('.cr.st')].forEach((r,i)=>{tiles[i].cr={cells:[...r.querySelectorAll('.cc')],p:r.querySelector('.cp'),col:tiles[i].s.color};});
+  if(!mine.length)g.innerHTML='<div class="card note">Keine Schüler für dieses Handy ausgewählt (Setup → „Hier“).</div>';
+  update();
+}
+function raceEnd(){ // Millisekunden bis zum Rennende oder null, solange das Rennen läuft
+  if(!S.start)return null;
+  if(S.stop)return S.stop-S.start;
+  const mine=S.students.filter(s=>s.mine);
+  if(mine.length&&mine.every(s=>finished(s.id)))return Math.max(...mine.map(s=>endTime(s.id)));
+  return null;
+}
+function lockLeft(id){
+  const tp=S.taps[id]||[];if(!S.start||!tp.length)return 0;
+  const last=Math.max(...tp.map(t=>t.t));
+  return Math.max(0,S.cfg.lock-(Date.now()-S.start-last)/1000);
+}
+function tap(id,el){
+  if(!S.start||S.stop||finished(id)||lockLeft(id)>0)return;
+  (S.taps[id]=S.taps[id]||[]).push({t:Date.now()-S.start});
+  S.undo.push(id);save();
+  el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),150);
+  update();
+}
+function update(){
+  const now=Date.now();
+  const clock=$('#clock');
+  const end=raceEnd();
+  if(!S.start){clock.textContent='0:00';clock.className='';}
+  else if(end!==null){clock.textContent=fmt(end,end>=3600000);clock.className='';}
+  else{clock.textContent=fmt(now-S.start,false);clock.className='run';}
+  $('#stopBtn').style.display=S.start&&end===null?'block':'none';
+  $('#clockNote').textContent=end!==null?(S.stop?'Rennen gestoppt':'Alle im Ziel – Uhr gestoppt'):'';
+  $('#startBtn').style.display=S.start?'none':'block';
+  const T=total();
+  tiles.forEach(tl=>{
+    const {s,el,q}=tl;
+    const tp=S.taps[s.id]||[],c=tp.length;
+    const kk=c+':'+(S.start?1:0);
+    if(tl.key!==kk){
+      tl.key=kk;
+      const L=lapsOf(s.id);
+      { // Kompakt: die letzten 5 Rundenzeiten des aktuellen Abschnitts, die älteste fällt raus
+        const pp=pos(c),ix=pp?pp.idx:S.cfg.sections.length-1,n=passes(S.cfg.sections[ix]);
+        const ls=L.filter(l=>l.idx===ix),d=ls.length;
+        let h=ls.slice(-5).map(l=>`<span class="lq${l.flag?' f'+(l.kind==='fast'?' g':''):' on'}${l.est?' e':''}" data-k="${l.k}"><i>${l.no}</i>${fmt(l.dur)}</span>`).join('');
+        for(let j=d;j<5&&j<n;j++)h+=`<span class="lq${j===d&&S.start&&pp?' cur':''}"><i>${j+1}</i>&nbsp;</span>`;
+        tl.dash.innerHTML=h;
+      }
+      if(tl.cr)tl.cr.cells.forEach((ce,j)=>{const on=j<c;ce.className='cc'+(on?' on':'');ce.style.background=on?tl.cr.col:'';tl.cr.p.textContent=Math.round(Math.min(100,c/total()*100))+'%';});
+    }
+    q.nm.textContent=s.name;
+    const fl=lapsOf(s.id).some(l=>l.flag);
+    q.bd.innerHTML=fl?'<span class="badge">Runde prüfen</span>':'';
+    let cls='tile';
+    if(!S.start){q.lab.textContent='bereit';q.main.textContent='–';q.main.className='main';q.s1.textContent='';q.s2.textContent='';}
+    else if(c>=T){
+      cls+=' fertig';q.lab.textContent='Endzeit '+fmt(tp[T-1].t,true);q.main.textContent='Fertig';q.main.className='main small';
+    }else{
+      const p=pos(c);
+      q.lab.textContent=p.sec.n;
+      if(c===T-1){cls+=' ziel';q.main.textContent='ZIEL';q.main.className='main';}
+      else{q.main.textContent=`${p.done} / ${p.n}`;q.main.className='main';}
+      const lastLap=c?tp[c-1].t-(c>1?tp[c-2].t:0):0;
+      q.s1.textContent=c?'Runde '+fmt(lastLap):'';
+      q.s2.textContent=fmt(now-S.start-0);
+    }
+    const ll=lockLeft(s.id);
+    if(ll>0&&c<T){cls+=' locked';q.lock.textContent=Math.ceil(ll);}else q.lock.textContent='';
+    if(el.classList.contains('flash'))cls+=' flash';
+    el.className=cls;
+  });
+  const u=S.undo[S.undo.length-1];
+  const ub=$('#undoBtn');
+  if(u){
+    const st=S.students.find(x=>x.id===u),c=(S.taps[u]||[]).length;
+    ub.disabled=false;ub.textContent=`Rückgängig: ${st?st.name:'?'} (Tipp ${c})`;
+  }else{ub.disabled=true;ub.textContent='Rückgängig';}
+}
+$('#undoBtn').onclick=()=>{
+  const id=S.undo.pop();if(!id)return;
+  (S.taps[id]||[]).pop();save();update();
+};
+$('#stopBtn').onclick=()=>{
+  if(confirm('Rennen stoppen? Danach wird nicht mehr gezählt. Bereits gestoppte Zeiten bleiben erhalten.')){S.stop=Date.now();save();update();}
+};
+$('#startBtn').onclick=()=>{
+  S.start=Date.now();S.stop=null;S.taps={};S.undo=[];save();wake();update();
+};
+setInterval(()=>{if(tab==='race')update();},200);
+
+/* Bildschirm anlassen */
+let wl=null;
+async function wake(){try{if('wakeLock'in navigator&&S.start)wl=await navigator.wakeLock.request('screen');}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake();});
+
+/* ---------- Auswertung ---------- */
+const openSet=new Set();
+function renderRes(){
+  const mine=S.students.filter(s=>s.mine);
+  if(!S.start){$('#resList').innerHTML='<div class="card note">Noch kein Rennen gestartet.</div>';return;}
+  $('#resList').innerHTML=mine.map(s=>{
+    const et=endTime(s.id),laps=lapsOf(s.id);
+    let head,pn='';
+    if(et!==null){
+      const r=points(et,s.sex);
+      head=fmt(et,true);
+      pn=`<b style="color:var(--text);font-size:1.05rem">${r.pts} P · ${grade(r.pts)}</b><br>${String(r.exact.toFixed(2)).replace('.',',')} exakt`;
+    }else{head=(S.stop?'nicht im Ziel (':'läuft … (')+(S.taps[s.id]||[]).length+'/'+total()+')';}
+    let body='';
+    S.cfg.sections.forEach((sec,i)=>{
+      const L=laps.filter(l=>l.idx===i);if(!L.length)return;
+      body+=`<h3>${esc(sec.n)}</h3>`+L.map(l=>`<button class="lap ${l.flag?'flag':''} ${l.kind==='fast'?'fast':''} ${l.est?'est':''}" data-k="${l.k}" data-id="${s.id}"><span>Runde ${l.no}${l.est?' (geschätzt)':''}${l.flag?(l.kind==='fast'?' – zu kurz':' – zu lang'):''}</span><span>${fmt(l.dur)} &nbsp;·&nbsp; ${fmt(l.cum,true)}</span></button>`).join('');
+    });
+    return `<details class="stu" data-id="${s.id}" ${openSet.has(s.id)?'open':''}><summary><span class="chip" style="background:${s.color}"></span><div><div>${esc(s.name)}</div><div class="t">${head}</div></div><div class="pn">${pn}</div></summary><div class="laps">${body||'<span class="note">Noch keine Runden.</span>'}</div></details>`;
+  }).join('')||'<div class="card note">Keine Schüler für dieses Handy ausgewählt.</div>';
+}
+$('#resList').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.id){d.open?openSet.add(d.dataset.id):openSet.delete(d.dataset.id);}},true);
+$('#resList').addEventListener('click',e=>{
+  const b=e.target.closest('.lap');if(!b)return;
+  openLap(b.dataset.id,+b.dataset.k);
+});
+function openLap(id,k){
+  const s=S.students.find(x=>x.id===id);
+  const l=lapsOf(id).find(x=>x.k===k);if(!l)return;
+  const canShift=!finished(id);
+  const m=$('#modalBox');
+  m.innerHTML=`<b>${esc(s.name)} · ${esc(l.sec.n)} Runde ${l.no}</b><div class="note" style="margin:4px 0 8px">Zeit ${fmt(l.dur)} bei Endstand ${fmt(l.cum,true)}</div>
+  ${l.kind==='fast'?'<div class="note">Auffallend kurze Runde – vielleicht doppelt getippt. Dann den Tipp löschen.</div>':''}
+  ${l.kind==='slow'?'<div class="note">Lange Runde – vermutlich vergessen.</div>':''}
+  ${canShift?'<div class="note" style="margin-top:6px">Hier fehlt eine Runde: Die Zeit wird in zwei Hälften geteilt, alle folgenden Runden rücken eine Nummer weiter. Die Endzeit bleibt gleich.</div><button id="mShift">Eine Runde nach hinten</button>':'<div class="note">Schüler ist schon fertig – Einfügen nicht möglich (Zähler wäre zu hoch).</div>'}
+  <button class="sec" id="mDel">Diesen Tipp löschen (zu viel getippt)</button>
+  <button class="sec" id="mCancel">Abbrechen</button>`;
+  $('#modal').classList.add('show');
+  $('#mCancel').onclick=closeModal;
+  $('#mDel').onclick=()=>{
+    S.taps[id].splice(k,1);S.undo=[];save();closeModal();afterChange();
+  };
+  if(canShift)$('#mShift').onclick=()=>{
+    const tp=S.taps[id],prev=k?tp[k-1].t:0,mid=Math.round(prev+(tp[k].t-prev)/2);
+    tp.splice(k,0,{t:mid,est:true});tp[k+1].est=true;
+    S.undo=[];save();closeModal();afterChange();
+  };
+}
+function afterChange(){tiles.forEach(t=>t.key=null);update();if(tab==='res')renderRes();}
+function closeModal(){$('#modal').classList.remove('show');}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+
+/* ---------- CSV ---------- */
+$('#csvBtn').onclick=async()=>{
+  const secs=S.cfg.sections;
+  const head=['Name','m/w','Endzeit','Punkte','Note'];
+  secs.forEach(sec=>{for(let k=1;k<=passes(sec);k++)head.push(`${sec.n} R${k}`);});
+  const rows=[head];
+  S.students.filter(s=>s.mine).forEach(s=>{
+    const et=endTime(s.id);let p='',n='';
+    if(et!==null){const r=points(et,s.sex);p=r.pts;n=grade(r.pts);}
+    const r=[s.name,s.sex,et!==null?fmt(et,true):'',p,n];
+    const laps=lapsOf(s.id);
+    secs.forEach((sec,i)=>{for(let k=1;k<=passes(sec);k++){const l=laps.find(x=>x.idx===i&&x.no===k);r.push(l?fmt(l.dur)+(l.est?' (~)':''):'');}});
+    rows.push(r);
+  });
+  const csv='﻿'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  const name='Duathlon_'+new Date().toISOString().slice(0,10)+'.csv';
+  const file=new File([csv],name,{type:'text/csv'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return;}
+  }catch(e){if(e.name==='AbortError')return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();
+};
+
+/* ---------- Start ---------- */
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+wake();
+let fromLink=false;
+if(location.hash.startsWith('#setup=')){
+  try{
+    if(!S.start||confirm('Setup aus Link übernehmen? Laufende Zeiten dieses Handys gehen verloren.')){
+      applySetup(decodeURIComponent(location.hash.slice(7)));fromLink=true;
+    }
+  }catch(e){}
+  history.replaceState(null,'',location.pathname);
+}
+show(S.start?'race':'setup');
+if(fromLink)setTimeout(()=>alert('Setup übernommen. Jetzt unter „Hier“ die Schüler dieses Handys ankreuzen.'),100);
+</script>
+</body>
+</html>
