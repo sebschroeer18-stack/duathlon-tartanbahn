@@ -167,13 +167,12 @@ nav button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
   <button id="startBtn">START</button>
   <div id="cmp"></div>
   <div id="grid"></div>
-  <button id="undoBtn" disabled>Rückgängig</button>
-  <button id="stopBtn" class="sec" style="width:100%;margin-top:8px;display:none">Rennen stoppen</button>
-</section>
+  <button id="undoBtn" disabled>Rückgängig</button></section>
 
 <section id="s-res" class="screen">
   <h1>Auswertung</h1>
   <div id="resList"></div>
+  <button id="stopBtn" class="danger" style="width:100%;margin-bottom:10px;display:none">Rennen beenden (Uhr stoppen)</button>
   <button id="csvBtn" style="width:100%">Export als CSV (für Numbers)</button>
   <p class="note">Bewertung: EPA-EB Sport 2019, S. 59 (Richtwerte Duathlon inkl. Wechselzeiten). Zwischen den 2-Minuten-Stufen wird linear gerechnet und abgerundet. Bei abweichenden Distanzen wird die Tabelle nach EPA-Schlüssel verschoben (Laufen 4:30/km, Rad 2:00/km).</p>
 </section>
@@ -442,7 +441,6 @@ function update(){
   if(!S.start){clock.textContent='0:00';clock.className='';}
   else if(end!==null){clock.textContent=fmt(end,end>=3600000);clock.className='';}
   else{clock.textContent=fmt(now-S.start,false);clock.className='run';}
-  $('#stopBtn').style.display=S.start&&end===null?'block':'none';
   $('#clockNote').textContent=end!==null?(S.stop?'Rennen gestoppt':'Alle im Ziel – Uhr gestoppt'):'';
   $('#startBtn').style.display=S.start?'none':'block';
   const T=total();
@@ -495,7 +493,7 @@ $('#undoBtn').onclick=()=>{
   (S.taps[id]||[]).pop();save();update();
 };
 $('#stopBtn').onclick=()=>{
-  if(confirm('Rennen stoppen? Danach wird nicht mehr gezählt. Bereits gestoppte Zeiten bleiben erhalten.')){S.stop=Date.now();save();update();}
+  if(confirm('Rennen wirklich beenden? Die Uhr stoppt, danach kann nicht mehr gezählt werden. Bereits gestoppte Zeiten bleiben erhalten.')){S.stop=Date.now();save();update();renderRes();}
 };
 $('#startBtn').onclick=()=>{
   S.start=Date.now();S.stop=null;S.taps={};S.undo=[];save();wake();update();
@@ -511,6 +509,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const openSet=new Set();
 function renderRes(){
   const mine=S.students.filter(s=>s.mine);
+  $('#stopBtn').style.display=S.start&&raceEnd()===null?'block':'none';
   if(!S.start){$('#resList').innerHTML='<div class="card note">Noch kein Rennen gestartet.</div>';return;}
   $('#resList').innerHTML=mine.map(s=>{
     const et=endTime(s.id),laps=lapsOf(s.id);
