@@ -1,4 +1,4 @@
-const V='duathlon-tartan-v14';
+const V='duathlon-tartan-v15';
 const FILES=['./','./index.html','./manifest.json','./qr.js','./jsqr.js','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
