@@ -153,7 +153,7 @@ nav button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
     <h2>Setup auf anderes Handy übertragen</h2>
     <div class="row"><button class="sec grow" id="expSetup" style="font-size:.85rem;padding:12px 4px">QR anzeigen</button><button class="sec grow" id="scanSetup" style="font-size:.85rem;padding:12px 4px">QR scannen</button><button class="sec grow" id="impSetup" style="font-size:.85rem;padding:12px 4px">Link einfügen</button></div>
     <div id="qrBox" style="display:none;background:#fff;padding:12px;border-radius:10px;margin:8px 0;text-align:center"></div>
-    <div class="note">Am zweiten Handy mit der Kamera-App scannen. Es öffnet sich die App und übernimmt das Setup.</div>
+    <div class="note">Am zweiten Handy in dieser App auf „QR scannen“ tippen. Nicht mit der Kamera-App: Die öffnet Safari, und das Setup landet dann nicht in der App auf dem Home-Bildschirm.</div>
   </div>
   <div class="card">
     <h2>Rennen</h2>
@@ -250,6 +250,7 @@ function keyInfo(sex){
 }
 function points(ms,sex){
   const {t15}=keyInfo(sex);
+  ms=Math.floor(ms/1000)*1000; // wie angezeigt: auf volle Sekunden, sonst gibt 1:04:00,4 schon 14 P
   const x=(ms/60000-t15)/2;
   const p=Math.min(15,Math.max(0,15-Math.max(0,x)));
   return {exact:p,pts:Math.floor(p+1e-9)};
@@ -296,7 +297,7 @@ $('#s-setup').addEventListener('input',e=>{
   if(d.n!==undefined)S.students[d.n].name=t.value;
   if(t.id==='lapM')S.cfg.lapM=Math.max(100,parseInt(t.value)||400);
   if(t.id==='lockS')S.cfg.lock=Math.max(0,parseInt(t.value)||0);
-  if(t.id==='devS'){S.cfg.dev=Math.max(5,parseInt(t.value)||30);S.tilesDirty=1;}
+  if(t.id==='devS')S.cfg.dev=Math.max(5,parseInt(t.value)||30);
   save();
 });
 $('#s-setup').addEventListener('change',e=>{
@@ -401,7 +402,12 @@ function buildTiles(){
     el.className='tile';
     el.style.background=s.color;el.style.color=lum(s.color)>150?'#111':'#fff';
     el.innerHTML='<div class="nm"><span></span><span class="bd"></span></div><div class="lab"></div><div class="main"></div><div class="dash"></div><div class="sub"><span class="s1"></span><span class="s2"></span></div><div class="lock"></div>';
-    el.onclick=e=>{const ch=e.target.closest('.lq[data-k]');if(ch){openLap(s.id,+ch.dataset.k);return;}tap(s.id,el);};
+    // Kurzer Tipp = Runde zählen (überall auf der Kachel). Lang drücken auf ein Zeitfeld = Korrektur.
+    let lp=null,lpFired=false;
+    el.addEventListener('pointerdown',e=>{lpFired=false;const ch=e.target.closest('.lq[data-k]');if(!ch)return;lp=setTimeout(()=>{lpFired=true;openLap(s.id,+ch.dataset.k);},600);});
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(lp)));
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+    el.onclick=()=>{if(lpFired){lpFired=false;return;}tap(s.id,el);};
     const dash=el.querySelector('.dash');
     g.appendChild(el);
     tiles.push({s,el,key:null,cr:null,dash,q:{nm:el.querySelector('.nm span'),bd:el.querySelector('.bd'),lab:el.querySelector('.lab'),main:el.querySelector('.main'),s1:el.querySelector('.s1'),s2:el.querySelector('.s2'),lock:el.querySelector('.lock')}});
@@ -483,12 +489,13 @@ function update(){
   });
   const u=S.undo[S.undo.length-1];
   const ub=$('#undoBtn');
-  if(u){
+  if(u&&!S.stop){
     const st=S.students.find(x=>x.id===u),c=(S.taps[u]||[]).length;
     ub.disabled=false;ub.textContent=`Rückgängig: ${st?st.name:'?'} (Tipp ${c})`;
   }else{ub.disabled=true;ub.textContent='Rückgängig';}
 }
 $('#undoBtn').onclick=()=>{
+  if(S.stop)return;
   const id=S.undo.pop();if(!id)return;
   (S.taps[id]||[]).pop();save();update();
 };
